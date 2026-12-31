@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Spanish StarCraft League — Clasificación ShieldBattery, Playoffs Top 8, estadísticas y perfiles de la liga de StarCraft: Brood War / Remastered.">
+  <title>Spanish StarCraft League | SSL</title>
+  <link rel="icon" type="image/png" href="img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--cyan" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--violet" aria-hidden="true"></div>
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner container">
+      <a href="#inicio" class="brand" data-nav="inicio" aria-label="Inicio Spanish StarCraft League">
+        <span class="brand-logo-wrap">
+          <img src="img/logo.png" alt="Escudo Spanish StarCraft League" class="brand-logo"
+               onerror="this.onerror=null;this.src='img/logo.svg'">
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">SPANISH <span class="brand-accent">STARCRAFT</span> LEAGUE</span>
+          <span class="brand-sub">MIEMBROS DE #SPAIN · SHIELDBATTERY 1V1</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" id="mainNav" aria-label="Navegación principal">
+        <button type="button" class="nav-link is-active" data-nav="inicio">Inicio</button>
+        <button type="button" class="nav-link" data-nav="clasificacion">Clasificación</button>
+        <button type="button" class="nav-link" data-nav="playoffs">Playoffs</button>
+        <button type="button" class="nav-link" data-nav="estadisticas">Estadísticas</button>
+        <button type="button" class="nav-link" data-nav="jugadores">Jugadores</button>
+      </nav>
+
+      <div class="header-controls">
+        <label class="season-select-wrap" for="seasonSelect">
+          <span class="season-select-label">TEMPORADA</span>
+          <select id="seasonSelect" class="season-select" aria-label="Seleccionar temporada"></select>
+        </label>
+        <button type="button" class="icon-btn menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main container">
+    <!-- ================= INICIO / HERO ================= -->
+    <section class="view is-active" id="view-inicio" aria-label="Inicio">
+      <div class="hero">
+        <div class="hero-content">
+          <div class="eyebrow"><span class="pulse-dot"></span> TEMPORADA ACTIVA · <span id="heroSeasonTag">T3</span></div>
+          <h1 class="hero-title">LA LIGA <span class="chrome-text">DE LOS</span><br><span class="neon-text">COMANDANTES</span></h1>
+          <p class="hero-lead">Liga de StarCraft: Brood War formada por los <strong>miembros del canal #Spain de ShieldBattery</strong>, con los datos reales del <strong>ladder 1v1</strong>, clasificación por puntos de la plataforma y Playoffs hasta la Gran Final.</p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn--primary" data-nav="clasificacion">Ver Clasificación <span aria-hidden="true">→</span></button>
+            <button type="button" class="btn btn--ghost" data-nav="playoffs">Cuadro de Playoffs</button>
+            <a href="https://shieldbattery.net/chat/75/Spain" target="_blank" rel="noopener noreferrer" class="link-btn" style="align-self:center">Canal #Spain ↗</a>
+          </div>
+          <div class="hero-kpis" id="heroKpis"></div>
+        </div>
+        <div class="hero-emblem" aria-hidden="true">
+          <div class="emblem-ring emblem-ring--outer"></div>
+          <div class="emblem-ring emblem-ring--inner"></div>
+          <img src="img/logo.png" alt="" class="emblem-logo" onerror="this.onerror=null;this.src='img/logo.svg'">
+          <div class="emblem-tag">SSL // BW</div>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Últimos Resultados</h2>
+            <button type="button" class="link-btn" data-nav="playoffs">Ver bracket →</button>
+          </div>
+          <div id="homeRecent" class="recent-list"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Top 4 de la Temporada</h2>
+            <button type="button" class="link-btn" data-nav="clasificacion">Ladder completo →</button>
+          </div>
+          <div id="homeTop4" class="top4-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= CLASIFICACIÓN ================= -->
+    <section class="view" id="view-clasificacion" aria-label="Clasificación Ladder">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">SHIELDBATTERY · LADDER 1V1</p>
+          <h1 class="section-title">Clasificación <span class="gradient-text">Ladder</span></h1>
+          <p class="section-desc" id="ladderSubtitle"></p>
+        </div>
+        <div class="section-actions">
+          <button type="button" class="btn btn--primary btn--sm" id="btnSyncChat">Miembros #Spain</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btnRoster">Gestionar jugadores</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btnImportJson">Importar / Actualizar JSON</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btnExportJson">Exportar JSON</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-field">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="playerSearch" placeholder="Buscar jugador o equipo..." aria-label="Buscar jugador">
+        </div>
+        <div class="filter-group" role="group" aria-label="Filtrar por raza">
+          <button type="button" class="filter-chip is-active" data-race="ALL">Todas</button>
+          <button type="button" class="filter-chip" data-race="T"><img src="img/terran.png" alt="" class="chip-icon"> Terran</button>
+          <button type="button" class="filter-chip" data-race="Z"><img src="img/zerg.png" alt="" class="chip-icon"> Zerg</button>
+          <button type="button" class="filter-chip" data-race="P"><img src="img/protoss.png" alt="" class="chip-icon"> Protoss</button>
+          <button type="button" class="filter-chip" data-race="R"><img src="img/race-random.svg" alt="" class="chip-icon"> Random</button>
+        </div>
+      </div>
+
+      <div class="table-wrap panel">
+        <table class="ladder-table" id="ladderTable">
+          <thead>
+            <tr>
+              <th data-sort="position" class="is-sortable">#</th>
+              <th data-sort="nick" class="is-sortable th-player">Jugador</th>
+              <th data-sort="points" class="is-sortable">Puntos Liga</th>
+              <th data-sort="wins" class="is-sortable">Victorias</th>
+              <th data-sort="losses" class="is-sortable">Derrotas</th>
+              <th data-sort="winrate" class="is-sortable">Winrate</th>
+              <th data-sort="status" class="is-sortable th-status">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="ladderBody"></tbody>
+        </table>
+        <div class="table-empty" id="ladderEmpty" hidden>No se encontraron jugadores con esos filtros.</div>
+      </div>
+
+      <div class="legend-grid">
+        <div class="panel legend-card">
+          <h3 class="legend-title">Sistema de Puntos</h3>
+          <ul class="legend-list" id="pointsLegend"></ul>
+        </div>
+        <div class="panel legend-card">
+          <h3 class="legend-title">Criterios de Desempate</h3>
+          <ol class="legend-list">
+            <li><strong>Puntos de Liga</strong> (mayor puntuación primero)</li>
+            <li><strong>% de Victorias</strong> (Winrate)</li>
+            <li><strong>Enfrentamiento directo</strong> (H2H entre los empatados)</li>
+            <li><strong>Diferencia de mapas</strong> y, si persiste, desempate por sorteo</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PLAYOFFS ================= -->
+    <section class="view" id="view-playoffs" aria-label="Playoffs Top 8">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">PLAYOFFS · SINGLE ELIMINATION</p>
+          <h1 class="section-title">Cuadro de <span class="gradient-text">Playoffs</span></h1>
+          <p class="section-desc">El cuadro se adapta al número de jugadores de tu lista blanca (hasta 8). Pulsa cualquier partido para ver el detalle de mapas o simularlo.</p>
+        </div>
+        <div class="section-actions">
+          <button type="button" class="btn btn--ghost btn--sm" id="btnSimulate">Simular pendientes</button>
+          <button type="button" class="btn btn--danger-ghost btn--sm" id="btnResetBracket">Reiniciar cuadro</button>
+        </div>
+      </div>
+
+      <div class="champion-banner panel" id="championBanner"></div>
+
+      <div class="bracket-scroll">
+        <div class="bracket" id="bracket"></div>
+      </div>
+    </section>
+
+    <!-- ================= ESTADÍSTICAS ================= -->
+    <section class="view" id="view-estadisticas" aria-label="Estadísticas">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">ANALYTICS · TEMPORADA</p>
+          <h1 class="section-title">Estadísticas <span class="gradient-text">de la Liga</span></h1>
+          <p class="section-desc">Métricas reales de los jugadores seleccionados en ShieldBattery y mapas registrados en los Playoffs de la liga.</p>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="statsKpis"></div>
+
+      <div class="stats-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Winrate por Raza Jugada</h2>
+            <span class="badge badge--muted">T / Z / P / R</span>
+          </div>
+          <div id="matchupBars" class="matchup-bars"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Mapas Más Jugados</h2>
+            <span class="badge badge--muted">BROOD WAR</span>
+          </div>
+          <div id="mapBars" class="matchup-bars"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= JUGADORES ================= -->
+    <section class="view" id="view-jugadores" aria-label="Directorio de jugadores">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">DIRECTORIO · PLAYERS</p>
+          <h1 class="section-title">Jugadores <span class="gradient-text">de tu Liga</span></h1>
+          <p class="section-desc">Perfiles de los jugadores de tu lista blanca. Las imágenes usan el avatar real de ShieldBattery con respaldo SVG automático.</p>
+        </div>
+        <div class="section-actions">
+          <div class="search-field search-field--compact">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input type="search" id="playerDirectorySearch" placeholder="Filtrar jugadores..." aria-label="Filtrar directorio">
+          </div>
+        </div>
+      </div>
+
+      <div class="players-grid" id="playersGrid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="img/logo.png" alt="" class="footer-logo" onerror="this.onerror=null;this.src='img/logo.svg'">
+        <span>SPANISH STARCRAFT LEAGUE · BROOD WAR / REMASTERED</span>
+      </div>
+      <p>Jugadores: <a href="https://shieldbattery.net/chat/75/Spain" target="_blank" rel="noopener noreferrer">#Spain</a> (online + desconectados, vía <code>scripts/sync-spain.ps1</code>) · Ranking: <a href="https://shieldbattery.net/ladder/1v1" target="_blank" rel="noopener noreferrer">ShieldBattery 1v1</a> · Editable en «Gestionar jugadores»</p>
+    </div>
+  </footer>
+
+  <!-- ================= MODAL GENÉRICO ================= -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <button type="button" class="modal-close" id="modalClose" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/chat-members.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
