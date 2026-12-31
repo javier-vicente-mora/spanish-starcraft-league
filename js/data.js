@@ -43,7 +43,15 @@ const SSL_DATA = {
     storagePrefix: 'ssl_sb_v1_',
 
     /* ---- Mapas del circuito ---- */
-    maps: ['Fighting Spirit 1.4', 'KnockOut 1.4', 'Backrooms 1.1', 'Attitude 2.1', 'Polypoid', 'Circuit Breaker']
+    maps: ['Fighting Spirit 1.4', 'KnockOut 1.4', 'Backrooms 1.1', 'Attitude 2.1', 'Polypoid 1.75', 'Circuit Breakers 1.6'],
+    mapImages: {
+      'Fighting Spirit 1.4': 'img/maps/fighting-spirit.jpg',
+      'KnockOut 1.4': 'img/maps/knockout.jpg',
+      'Backrooms 1.1': 'img/maps/backrooms.jpg',
+      'Attitude 2.1': 'img/maps/attitude.jpg',
+      'Polypoid 1.75': 'img/maps/polypoid.jpg',
+      'Circuit Breakers 1.6': 'img/maps/circuit-breakers.jpg'
+    }
   },
 
   /* Metadatos de razas de Brood War */

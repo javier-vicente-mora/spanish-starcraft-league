@@ -26,7 +26,6 @@
         </span>
         <span class="brand-text">
           <span class="brand-title">SPANISH <span class="brand-accent">STARCRAFT</span> LEAGUE</span>
-          <span class="brand-sub">MIEMBROS DE #SPAIN · SHIELDBATTERY 1V1</span>
         </span>
       </a>
 
@@ -55,13 +54,15 @@
     <section class="view is-active" id="view-inicio" aria-label="Inicio">
       <div class="hero">
         <div class="hero-content">
-          <div class="eyebrow"><span class="pulse-dot"></span> TEMPORADA ACTIVA · <span id="heroSeasonTag">T3</span></div>
-          <h1 class="hero-title">LA LIGA <span class="chrome-text">DE LOS</span><br><span class="neon-text">COMANDANTES</span></h1>
-          <p class="hero-lead">Liga de StarCraft: Brood War formada por los <strong>miembros del canal #Spain de ShieldBattery</strong>, con los datos reales del <strong>ladder 1v1</strong>, clasificación por puntos de la plataforma y Playoffs hasta la Gran Final.</p>
+          <div class="eyebrow"><span class="pulse-dot"></span> TEMPORADA ACTIVA · <span id="heroSeasonTag">S2 · 2026</span></div>
+          <h1 class="hero-title"><span class="chrome-text">StarCraft:</span> <span class="neon-text">Brood War</span></h1>
           <div class="hero-actions">
             <button type="button" class="btn btn--primary" data-nav="clasificacion">Ver Clasificación <span aria-hidden="true">→</span></button>
             <button type="button" class="btn btn--ghost" data-nav="playoffs">Cuadro de Playoffs</button>
-            <a href="https://shieldbattery.net/chat/75/Spain" target="_blank" rel="noopener noreferrer" class="link-btn" style="align-self:center">Canal #Spain ↗</a>
+            <a href="https://shieldbattery.net/chat/75/Spain" target="_blank" rel="noopener noreferrer" class="sb-channel-link" aria-label="Canal #Spain en ShieldBattery" title="Canal #Spain en ShieldBattery">
+              <img src="img/logo_shield_battery.png" alt="ShieldBattery" class="sb-channel-logo">
+            </a>
+            <button type="button" class="btn btn--ghost btn--sm music-toggle" id="btnMusicToggle" aria-pressed="true" title="Activar o silenciar la música">Música: ON</button>
           </div>
           <div class="hero-kpis" id="heroKpis"></div>
         </div>
@@ -69,7 +70,6 @@
           <div class="emblem-ring emblem-ring--outer"></div>
           <div class="emblem-ring emblem-ring--inner"></div>
           <img src="img/logo.png" alt="" class="emblem-logo" onerror="this.onerror=null;this.src='img/logo.svg'">
-          <div class="emblem-tag">SSL // BW</div>
         </div>
       </div>
 
@@ -98,12 +98,7 @@
           <p class="section-kicker">SHIELDBATTERY · LADDER 1V1</p>
           <h1 class="section-title">Clasificación <span class="gradient-text">Ladder</span></h1>
           <p class="section-desc" id="ladderSubtitle"></p>
-        </div>
-        <div class="section-actions">
-          <button type="button" class="btn btn--primary btn--sm" id="btnSyncChat">Miembros #Spain</button>
-          <button type="button" class="btn btn--ghost btn--sm" id="btnRoster">Gestionar jugadores</button>
-          <button type="button" class="btn btn--ghost btn--sm" id="btnImportJson">Importar / Actualizar JSON</button>
-          <button type="button" class="btn btn--ghost btn--sm" id="btnExportJson">Exportar JSON</button>
+          <div class="season-countdown" id="seasonCountdown"></div>
         </div>
       </div>
 
@@ -162,11 +157,7 @@
         <div>
           <p class="section-kicker">PLAYOFFS · SINGLE ELIMINATION</p>
           <h1 class="section-title">Cuadro de <span class="gradient-text">Playoffs</span></h1>
-          <p class="section-desc">El cuadro se adapta al número de jugadores de tu lista blanca (hasta 8). Pulsa cualquier partido para ver el detalle de mapas o simularlo.</p>
-        </div>
-        <div class="section-actions">
-          <button type="button" class="btn btn--ghost btn--sm" id="btnSimulate">Simular pendientes</button>
-          <button type="button" class="btn btn--danger-ghost btn--sm" id="btnResetBracket">Reiniciar cuadro</button>
+          <p class="section-desc">Los cruces se actualizan en tiempo real según la clasificación.</p>
         </div>
       </div>
 
@@ -212,8 +203,7 @@
       <div class="section-head">
         <div>
           <p class="section-kicker">DIRECTORIO · PLAYERS</p>
-          <h1 class="section-title">Jugadores <span class="gradient-text">de tu Liga</span></h1>
-          <p class="section-desc">Perfiles de los jugadores de tu lista blanca. Las imágenes usan el avatar real de ShieldBattery con respaldo SVG automático.</p>
+          <h1 class="section-title">Jugadores</h1>
         </div>
         <div class="section-actions">
           <div class="search-field search-field--compact">
@@ -233,7 +223,6 @@
         <img src="img/logo.png" alt="" class="footer-logo" onerror="this.onerror=null;this.src='img/logo.svg'">
         <span>SPANISH STARCRAFT LEAGUE · BROOD WAR / REMASTERED</span>
       </div>
-      <p>Jugadores: <a href="https://shieldbattery.net/chat/75/Spain" target="_blank" rel="noopener noreferrer">#Spain</a> (online + desconectados, vía <code>scripts/sync-spain.ps1</code>) · Ranking: <a href="https://shieldbattery.net/ladder/1v1" target="_blank" rel="noopener noreferrer">ShieldBattery 1v1</a> · Editable en «Gestionar jugadores»</p>
     </div>
   </footer>
 
@@ -248,6 +237,7 @@
     </div>
   </div>
 
+  <audio id="bgMusic" src="music/sc_theme.mp3" loop preload="auto"></audio>
   <script src="js/data.js"></script>
   <script src="js/chat-members.js"></script>
   <script src="js/app.js"></script>

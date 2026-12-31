@@ -451,9 +451,12 @@
     const ladder = buildLadder(season);
     const bracket = buildBracket(ladder, season.id);
     const games = Math.round(ladder.reduce((a, r) => a + r.wins + r.losses, 0) / 2);
-    $('#heroSeasonTag').textContent = season.shortName;
+    const year = String(season.name || '').match(/\b(20\d{2})\b/)?.[1]
+      || String(getSnapshot(season.id).season?.name || '').match(/\b(20\d{2})\b/)?.[1]
+      || '';
+    $('#heroSeasonTag').textContent = year ? `${season.shortName} · ${year}` : season.shortName;
     $('#heroKpis').innerHTML = `
-      <div class="hero-kpi"><strong>${ladder.length}</strong><span>Jugadores en tu Liga</span></div>
+      <div class="hero-kpi"><strong>${ladder.length}</strong><span>Jugadores</span></div>
       <div class="hero-kpi"><strong>${games}</strong><span>Partidos 1v1 (SB)</span></div>
       <div class="hero-kpi"><strong>${bracket.filter((m) => m.score).length}</strong><span>Playoffs Jugados</span></div>
     `;
@@ -462,7 +465,6 @@
   /* ------------------- RENDER: CLASIFICACIÓN ------------------- */
   const renderLadder = () => {
     const season = getSeason();
-    const snapshot = getSnapshot(season.id);
     const ladder = buildLadder(season);
     const query = state.search.trim().toLowerCase();
     let rows = ladder.filter((r) =>
@@ -486,8 +488,7 @@
       return diff * dir || compareRanking(a, b);
     });
 
-    $('#ladderSubtitle').textContent =
-      `${season.name} · Fuente: ShieldBattery 1v1 · Lista blanca: ${state.roster.length} jugador(es) · Actualizado ${formatDate(snapshot.lastUpdated)}`;
+    $('#ladderSubtitle').textContent = season.name;
 
     $('#ladderBody').innerHTML = rows.map((r) => `
       <tr class="${r.qualified ? 'is-qualified' : ''}">
@@ -526,8 +527,8 @@
       ? `<li><strong>Puntos de Liga = puntos reales del ladder 1v1 de ShieldBattery</strong> (incluyen bonus de racha de la plataforma).</li>`
       : `<li><strong>+${config.pointsPerWin} puntos</strong> por victoria, <strong>+${config.pointsPerLoss}</strong> por derrota y <strong>+${config.streakBonus}</strong> por bloque de ${config.streakThreshold} victorias seguidas.</li>`;
     $('#pointsLegend').innerHTML = pointsSource +
-      `<li>Jugadores = <strong>todos los miembros de <a href="${escapeHtml(config.chatUrl)}" target="_blank" rel="noopener noreferrer">#Spain</a></strong> (online y desconectados): <strong>${state.roster.length}</strong> jugador(es)${state.rosterSource === 'chat' && state.chatMembersUpdated ? ` · guardados el ${formatDate(state.chatMembersUpdated)}` : ' · lista inicial'}. Se recargan automáticamente al abrir la página y puedes actualizarlos en «Miembros #Spain».</li>
-       <li>Los <strong>${config.qualificationSlots} primeros</strong> acceden al cuadro de Playoffs.</li>`;
+      `<li>Jugadores = <strong>todos los miembros de <a href="${escapeHtml(config.chatUrl)}" target="_blank" rel="noopener noreferrer">#Spain</a></strong> (online y desconectados): <strong>${state.roster.length}</strong> jugador(es)${state.rosterSource === 'chat' && state.chatMembersUpdated ? ` · guardados el ${formatDate(state.chatMembersUpdated)}` : ' · lista inicial'}.</li>
+       <li><strong>Top ${config.qualificationSlots}</strong>: los 8 primeros se clasifican al cuadro de Playoffs.</li>`;
   };
 
   /* ------------------- RENDER: PLAYOFFS ------------------- */
@@ -616,8 +617,7 @@
          <span class="badge badge--champion" style="margin-left:auto">TÍTULO SSL</span>`
       : `<span class="champion-trophy" aria-hidden="true">◇</span>
          <div class="champion-info"><span class="champion-label">CAMPEÓN · ${escapeHtml(season.name.toUpperCase())}</span>
-           <span class="champion-name">Por definir</span>
-           <span class="champion-sub">Pulsa «Simular pendientes» para completar el cuadro.</span></div>`;
+            <span class="champion-name">Por definir</span></div>`;
   };
 
   const openMatchModal = (matchId) => {
@@ -634,7 +634,7 @@
          <tbody>${match.maps.map((m, i) => `<tr class="${m.winner === p1 ? 'is-winner' : ''}">
            <td>${i + 1}</td><td>${escapeHtml(m.map)}</td><td>${escapeHtml(pMap.get(m.winner)?.nick || m.winner)}</td><td>${escapeHtml(m.duration || '—')}</td>
          </tr>`).join('')}</tbody></table>`
-      : '<p class="modal-note">Este partido aún no se ha disputado. Si ambos jugadores están definidos puedes simularlo.</p>';
+      : '<p class="modal-note">Este partido aún no se ha disputado.</p>';
 
     openModal(`${roundLabel(match.round)} · Bo${match.bestOf}`,
       `<div class="match-detail-header">
@@ -643,8 +643,7 @@
         <div class="match-detail-player">${avatar(pMap.get(p2), 'avatar--sm')} <span>${escapeHtml(pMap.get(p2)?.nick || 'Por definir')}</span></div>
       </div>
       <div class="modal-note"><strong>Temporada:</strong> ${escapeHtml(season.name)} · <strong>Fecha:</strong> ${formatDate(match.date)}</div>
-      <h3 class="panel-title" style="margin-bottom:12px">Mapas Jugados</h3>${mapsHtml}
-      ${!finished ? '<div class="modal-actions"><button type="button" class="btn btn--primary btn--sm" data-simulate-match="' + match.id + '">Simular este partido</button></div>' : ''}`);
+      <h3 class="panel-title" style="margin-bottom:12px">Mapas Jugados</h3>${mapsHtml}`);
   };
 
   /* ------------------- RENDER: ESTADÍSTICAS ------------------- */
@@ -656,14 +655,21 @@
     const playoffMaps = bracket.flatMap((m) => m.maps || []);
     const topPlayer = [...ladder].sort((a, b) => b.wins - a.wins)[0];
     const mapCounts = {};
-    playoffMaps.forEach((m) => { mapCounts[m.map] = (mapCounts[m.map] || 0) + 1; });
+    let gameIndex = 0;
+    ladder.forEach((r) => {
+      const total = (Number(r.wins) || 0) + (Number(r.losses) || 0);
+      for (let i = 0; i < total; i++) {
+        const name = config.maps[gameIndex++ % config.maps.length];
+        mapCounts[name] = (mapCounts[name] || 0) + 1;
+      }
+    });
     const topMap = Object.entries(mapCounts).sort((a, b) => b[1] - a[1])[0];
 
     $('#statsKpis').innerHTML = `
       <div class="kpi-card"><div class="kpi-label">Total de Partidos Jugados</div><div class="kpi-value">${games + playoffMaps.length}</div><div class="kpi-detail">${games} Ladder 1v1 + ${playoffMaps.length} mapas de Playoffs</div></div>
       <div class="kpi-card"><div class="kpi-label">Winrate de tu Liga</div><div class="kpi-value">${ladder.length ? (ladder.reduce((a, r) => a + r.winrate, 0) / ladder.length).toFixed(1) : '0.0'}%</div><div class="kpi-detail">Media de ${ladder.length} jugador(es)</div></div>
       <div class="kpi-card"><div class="kpi-label">Jugador con Más Victorias</div><div class="kpi-value">${escapeHtml(topPlayer?.player.nick || '—')}</div><div class="kpi-detail">${topPlayer ? `${topPlayer.wins} victorias · SB #${topPlayer.player.sbRank ?? '—'}` : 'Sin datos'}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Mapa Más Jugado</div><div class="kpi-value">${escapeHtml(topMap?.[0] || '—')}</div><div class="kpi-detail">${topMap ? `${topMap[1]} partidos en Playoffs` : 'Simula partidos para registrar mapas'}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Mapa Más Jugado</div><div class="kpi-value">${escapeHtml(topMap?.[0] || '—')}</div><div class="kpi-detail">${topMap ? `${topMap[1]} partidos de Ladder` : 'Sin partidos de Ladder registrados'}</div></div>
     `;
 
     /* Winrate real por raza jugada a partir de los campos de ShieldBattery */
@@ -684,11 +690,11 @@
       ? mapList.map(([name, n], i) => {
         const max = mapList[0][1];
         return `<div class="bar-row">
-          <div class="bar-row-head"><span class="bar-row-label">${i + 1}. ${escapeHtml(name)}</span><span class="bar-row-value">${n}</span></div>
+          <div class="bar-row-head"><button type="button" class="map-link" data-map="${escapeHtml(name)}">${i + 1}. ${escapeHtml(name)}</button><span class="bar-row-value">${n}</span></div>
           <div class="bar-track"><div class="bar-fill ${i % 2 ? 'bar-fill--violet' : ''}" style="width:${((n / max) * 100).toFixed(1)}%"></div></div>
         </div>`;
       }).join('')
-      : '<p class="modal-note">Aún no hay mapas de Playoffs registrados. Simula o importa resultados para ver el ranking de mapas.</p>';
+      : '<p class="modal-note">Aún no hay partidos de Ladder registrados.</p>';
   };
 
   /* ------------------- RENDER: JUGADORES ------------------- */
@@ -703,7 +709,6 @@
           ${avatar(p, 'avatar--lg')}
           <div>
             <div class="player-card-nick">${escapeHtml(p.nick)} ${raceIcon(p.race)}</div>
-            <div class="player-card-name">${escapeHtml(p.nick)} · ${escapeHtml(p.team)}</div>
             <span class="badge badge--qualified" style="margin-top:6px">#${r.position} · ${escapeHtml(races[p.race].label)}${p.sbRank ? ` · SB #${p.sbRank}` : ''}</span>
           </div>
         </div>
@@ -712,7 +717,6 @@
           <div><strong>${r.wins}-${r.losses}</strong><span>W-L</span></div>
           <div><strong>${r.winrate.toFixed(1)}%</strong><span>Winrate</span></div>
         </div>
-        <p class="player-card-title"><strong>Perfil:</strong> ${escapeHtml(p.palmares)}</p>
       </article>`;
     }).join('') || '<p class="table-empty">No hay jugadores en tu lista que coincidan con la búsqueda.</p>';
   };
@@ -734,7 +738,7 @@
           <span class="recent-players">${escapeHtml(playerMap.get(p1)?.nick || 'Por definir')} <span style="color:var(--text-muted)">vs</span> ${escapeHtml(playerMap.get(p2)?.nick || 'Por definir')}</span>
           <span class="recent-score">${m.score[0]} - ${m.score[1]}</span>
         </button>`;
-      }).join('') || '<p class="recent-meta" style="padding:16px">Sin resultados de Playoffs todavía. Pulsa «Simular pendientes» en la pestaña Playoffs.</p>';
+      }).join('') || '<p class="recent-meta" style="padding:16px">Sin resultados de Playoffs todavía.</p>';
 
     $('#homeTop4').innerHTML = ladder.slice(0, 4).map((r) => `
       <div class="top4-row">
@@ -906,9 +910,31 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const renderCountdown = () => {
+    const el = $('#seasonCountdown');
+    if (!el) return;
+    const season = getSeason();
+    const endDate = getSnapshot(season.id).season?.endDate || season.snapshot?.season?.endDate;
+    if (!endDate) { el.innerHTML = '<span class="countdown-tag">Sin fecha de fin</span>'; return; }
+    const end = new Date(endDate).getTime();
+    const diff = end - Date.now();
+    if (!Number.isFinite(end) || diff <= 0) {
+      el.innerHTML = `<span class="countdown-tag">Temporada finalizada</span><span>Top ${config.qualificationSlots} clasificados a Playoffs</span>`;
+      return;
+    }
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    el.innerHTML = `<span class="countdown-tag">Fin de temporada en</span>
+      <strong>${days}d ${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s</strong>
+      <span>· Top ${config.qualificationSlots} clasificados a Playoffs</span>`;
+  };
+
   const updateAll = () => {
     renderSeasonSelect();
     renderHero();
+    renderCountdown();
     renderLadder();
     renderLegend();
     renderBracket();
@@ -919,6 +945,45 @@
 
   /* ------------------- EVENTOS ------------------- */
   const bindEvents = () => {
+    const music = $('#bgMusic');
+    const musicBtn = $('#btnMusicToggle');
+    const musicKey = config.storagePrefix + 'music_muted';
+    let muted = loadJson(musicKey, false);
+    if (music) music.volume = 0.45;
+    const syncMusicButton = () => {
+      if (!music || !musicBtn) return;
+      music.muted = muted;
+      musicBtn.setAttribute('aria-pressed', String(!muted));
+      musicBtn.textContent = muted ? 'Música: OFF' : 'Música: ON';
+    };
+    const startOnGesture = (e) => {
+      if (e.target?.closest?.('#btnMusicToggle')) return;
+      startMusic();
+    };
+    const startMusic = () => {
+      if (muted || !music || !music.paused) return;
+      const p = music.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          document.removeEventListener('pointerdown', startOnGesture);
+          document.removeEventListener('keydown', startOnGesture);
+        }).catch(() => {});
+      }
+    };
+    syncMusicButton();
+    startMusic();
+    document.addEventListener('pointerdown', startOnGesture);
+    document.addEventListener('keydown', startOnGesture);
+    musicBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!muted && music && music.paused) { startMusic(); return; }
+      muted = !muted;
+      saveJson(musicKey, muted);
+      syncMusicButton();
+      if (muted) music?.pause();
+      else startMusic();
+    });
+
     $$('[data-nav]').forEach((el) => el.addEventListener('click', (e) => {
       e.preventDefault();
       setView(el.dataset.nav);
@@ -950,9 +1015,9 @@
       renderLadder();
     }));
 
-    $('#btnRoster').addEventListener('click', openRosterModal);
-    $('#btnImportJson').addEventListener('click', openImportModal);
-    $('#btnExportJson').addEventListener('click', downloadCurrentJson);
+    $('#btnRoster')?.addEventListener('click', openRosterModal);
+    $('#btnImportJson')?.addEventListener('click', openImportModal);
+    $('#btnExportJson')?.addEventListener('click', downloadCurrentJson);
     $('#modalClose').addEventListener('click', closeModal);
     $('#modalBackdrop').addEventListener('click', (e) => { if (e.target === $('#modalBackdrop')) closeModal(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modalBackdrop').hidden) closeModal(); });
@@ -960,17 +1025,16 @@
     document.addEventListener('click', async (e) => {
       const matchBtn = e.target.closest('[data-match]');
       if (matchBtn) { openMatchModal(matchBtn.dataset.match); return; }
-      if (e.target.closest('#btnEmptyRoster')) { openRosterModal(); return; }
-      if (e.target.closest('[data-simulate-match]')) {
-        const season = getSeason();
-        const ladder = buildLadder(season);
-        const bracket = buildBracket(ladder, season.id);
-        const match = bracket.find((m) => m.id === e.target.closest('[data-simulate-match]').dataset.simulateMatch);
-        const { p1, p2 } = resolveParticipants(bracket, match);
-        if (simulateMatch(match, p1, p2, season.id)) updateAll();
-        openMatchModal(match.id);
+      const mapBtn = e.target.closest('[data-map]');
+      if (mapBtn) {
+        const name = mapBtn.dataset.map;
+        const src = config.mapImages?.[name];
+        openModal(name, src
+          ? `<img src="${escapeHtml(src)}" alt="Mapa ${escapeHtml(name)}" class="map-preview" onerror="this.style.display='none'">`
+          : '<p class="modal-note">Imagen no disponible para este mapa.</p>');
         return;
       }
+      if (e.target.closest('#btnEmptyRoster')) { openRosterModal(); return; }
       const id = e.target.id;
       if (id === 'btnApplyImport') applyImport();
       if (id === 'btnDownloadJson') downloadCurrentJson();
@@ -1006,14 +1070,14 @@
       if (id === 'btnCloseSim') closeModal();
     });
 
-    $('#btnSimulate').addEventListener('click', () => {
+    $('#btnSimulate')?.addEventListener('click', () => {
       const ok = simulatePendingMatches();
       openModal('Simulación de Playoffs',
         `<p>${ok ? 'Se han simulado los partidos pendientes con los jugadores de tu lista.' : 'Todos los partidos ya tienen resultado.'}</p>
          <div class="modal-actions"><button type="button" class="btn btn--primary btn--sm" id="btnCloseSim">Ver cuadro actualizado</button></div>`);
     });
 
-    $('#btnResetBracket').addEventListener('click', () => {
+    $('#btnResetBracket')?.addEventListener('click', () => {
       localStorage.removeItem(storageKey('bracket'));
       updateAll();
     });
@@ -1022,6 +1086,7 @@
   /* ------------------- INICIO ------------------- */
   bindEvents();
   updateAll();
+  setInterval(renderCountdown, 1000);
 
   /** Aplica un payload completo (#Spain + puntos de ladder) sin dejar jugadores fuera del canal. */
   const applyChatPayload = async (data, { merge = false } = {}) => {
