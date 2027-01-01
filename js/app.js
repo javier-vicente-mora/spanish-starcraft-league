@@ -565,7 +565,20 @@
     </button>`;
   };
 
+  const renderPlayoffMaps = () => {
+    const el = $('#playoffMaps');
+    if (!el) return;
+    el.innerHTML = (config.maps || []).map((name, i) => {
+      const src = config.mapImages?.[name];
+      return `<button type="button" class="playoff-map-card" data-map="${escapeHtml(name)}">
+        ${src ? `<img src="${escapeHtml(src)}" alt="Mapa ${escapeHtml(name)}" class="playoff-map-thumb" loading="lazy" onerror="this.style.display='none'">` : ''}
+        <span class="playoff-map-name">${i + 1}. ${escapeHtml(name)}</span>
+      </button>`;
+    }).join('');
+  };
+
   const renderBracket = () => {
+    renderPlayoffMaps();
     const season = getSeason();
     const ladder = buildLadder(season);
     const bracket = buildBracket(ladder, season.id);
@@ -635,21 +648,33 @@
     const { p1, p2 } = resolveParticipants(bracket, match);
     const pMap = new Map(ladder.map((r) => [r.playerId, r.player]));
     const finished = Boolean(match.score);
-    const mapsHtml = finished && match.maps?.length
-      ? `<table class="maps-table"><thead><tr><th>#</th><th>Mapa</th><th>Ganador</th><th>Duración</th></tr></thead>
-         <tbody>${match.maps.map((m, i) => `<tr class="${m.winner === p1 ? 'is-winner' : ''}">
-           <td>${i + 1}</td><td>${escapeHtml(m.map)}</td><td>${escapeHtml(pMap.get(m.winner)?.nick || m.winner)}</td><td>${escapeHtml(m.duration || '—')}</td>
-         </tr>`).join('')}</tbody></table>`
-      : '<p class="modal-note">Este partido aún no se ha disputado.</p>';
+    const baseMaps = (config.maps || []).map((name, i) => {
+      const prev = (match.maps || [])[i] || {};
+      return { map: name, winner: prev.winner || null, duration: prev.duration || null };
+    });
+    const p1Name = pMap.get(p1)?.nick || 'Jugador 1';
+    const p2Name = pMap.get(p2)?.nick || 'Jugador 2';
+    const mapsHtml = `<div class="match-maps-grid">${baseMaps.map((m, i) => {
+      const src = config.mapImages?.[m.map];
+      return `<div class="match-map-card">
+        <select class="map-result-select" data-map-result="${escapeHtml(match.id)}" data-map-index="${i}" ${(!p1 || !p2) ? 'disabled' : ''}>
+          <option value="">Resultado</option>
+          <option value="${escapeHtml(p1 || '')}" ${m.winner === p1 ? 'selected' : ''}>${escapeHtml(p1Name)}</option>
+          <option value="${escapeHtml(p2 || '')}" ${m.winner === p2 ? 'selected' : ''}>${escapeHtml(p2Name)}</option>
+        </select>
+        ${src ? `<img src="${escapeHtml(src)}" alt="Mapa ${escapeHtml(m.map)}" class="match-map-thumb" loading="lazy" onerror="this.style.display='none'">` : ''}
+        <div class="match-map-meta"><strong>${i + 1}. ${escapeHtml(m.map)}</strong></div>
+      </div>`;
+    }).join('')}</div>
+    <p class="modal-note">Elige el ganador de cada mapa (Bo5: gana el primero a 3).</p>`;
 
     openModal(`${roundLabel(match.round)} · Bo${match.bestOf}`,
       `<div class="match-detail-header">
         <div class="match-detail-player">${avatar(pMap.get(p1), 'avatar--sm')} <span>${escapeHtml(pMap.get(p1)?.nick || 'Por definir')}</span></div>
-        <div class="match-detail-score">${finished ? `${match.score[0]} - ${match.score[1]}` : 'VS'}</div>
+        <div class="match-detail-score" id="matchDetailScore">${finished ? `${match.score[0]} - ${match.score[1]}` : '0 - 0'}</div>
         <div class="match-detail-player">${avatar(pMap.get(p2), 'avatar--sm')} <span>${escapeHtml(pMap.get(p2)?.nick || 'Por definir')}</span></div>
       </div>
-      <div class="modal-note"><strong>Temporada:</strong> ${escapeHtml(season.name)} · <strong>Fecha:</strong> ${formatDate(match.date)}</div>
-      <h3 class="panel-title" style="margin-bottom:12px">Mapas Jugados</h3>${mapsHtml}`);
+      <h3 class="panel-title" style="margin-bottom:12px">Mapas (Bo5)</h3>${mapsHtml}`);
   };
 
   /* ------------------- RENDER: ESTADÍSTICAS ------------------- */
@@ -928,6 +953,30 @@
     renderHome();
   };
 
+  const applyMapResult = (matchId, mapIndex, winnerId) => {
+    const season = getSeason();
+    const ladder = buildLadder(season);
+    const bracket = buildBracket(ladder, season.id);
+    const match = bracket.find((m) => m.id === matchId);
+    if (!match) return;
+    const { p1, p2 } = resolveParticipants(bracket, match);
+    const needed = Math.floor((match.bestOf || 5) / 2) + 1;
+    const maps = (config.maps || []).map((name, i) => {
+      const prev = (match.maps || [])[i] || {};
+      return { map: name, winner: prev.winner || null, duration: prev.duration || null };
+    });
+    if (mapIndex >= 0 && mapIndex < maps.length) maps[mapIndex].winner = winnerId || null;
+    let w1 = 0, w2 = 0;
+    maps.forEach((m) => { if (m.winner === p1) w1++; else if (m.winner === p2) w2++; });
+    const decided = w1 >= needed || w2 >= needed;
+    const override = getBracketOverride(season.id);
+    override[matchId] = { score: decided ? [w1, w2] : null, maps, date: decided ? (match.date || new Date().toISOString().slice(0, 10)) : null, p1, p2 };
+    saveBracketOverride(season.id, override);
+    const scoreEl = document.querySelector('#matchDetailScore');
+    if (scoreEl) scoreEl.textContent = `${w1} - ${w2}`;
+    renderBracket();
+  };
+
   /* ------------------- EVENTOS ------------------- */
   const bindEvents = () => {
     const music = $('#bgMusic');
@@ -1007,9 +1056,23 @@
     $('#modalBackdrop').addEventListener('click', (e) => { if (e.target === $('#modalBackdrop')) closeModal(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modalBackdrop').hidden) closeModal(); });
 
+    document.addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-map-result]');
+      if (!sel) return;
+      applyMapResult(sel.dataset.mapResult, Number(sel.dataset.mapIndex), sel.value);
+    });
     document.addEventListener('click', async (e) => {
       const matchBtn = e.target.closest('[data-match]');
       if (matchBtn) { openMatchModal(matchBtn.dataset.match); return; }
+      const mapBtn = e.target.closest('[data-map]');
+      if (mapBtn) {
+        const name = mapBtn.dataset.map;
+        const src = config.mapImages?.[name];
+        openModal(name, src
+          ? `<img src="${escapeHtml(src)}" alt="Mapa ${escapeHtml(name)}" class="map-preview" onerror="this.style.display='none'">`
+          : '<p class="modal-note">Imagen no disponible para este mapa.</p>');
+        return;
+      }
 
       if (e.target.closest('#btnEmptyRoster')) { openRosterModal(); return; }
       const id = e.target.id;
