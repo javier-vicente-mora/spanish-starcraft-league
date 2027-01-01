@@ -116,9 +116,15 @@
   const buildLadder = (season = getSeason()) => {
     const snapshot = getSnapshot(season.id);
     const users = snapshot.users || [];
+    const chatUsers = Array.isArray(state.chatMembers) ? state.chatMembers : [];
     const rankings = snapshot.players || [];
-    const byId = new Map(users.map((u) => [String(u.id), u]));
-    const byName = new Map(users.map((u) => [String(u.name).toLowerCase(), u]));
+    const byId = new Map();
+    const byName = new Map();
+    [...chatUsers, ...users].forEach((u) => {
+      if (!u) return;
+      if (u.id != null) byId.set(String(u.id), u);
+      if (u.name) byName.set(String(u.name).toLowerCase(), u);
+    });
     const rankingByUser = new Map(rankings.map((r) => [String(r.userId), r]));
 
     const rows = state.roster.map((entry) => {
@@ -137,7 +143,7 @@
         team: 'ShieldBattery 1v1',
         sbRank: r?.rank ?? null,
         title: r ? `Ranking #${r.rank} · SB` : 'Sin clasificación',
-        palmares: r ? `${wins} victorias · ${losses} derrotas en ${getSeason().name}` : 'Sin partidos en esta temporada'
+        palmares: r ? `${wins} victorias · ${losses} derrotas en ${season.name}` : 'Sin partidos en esta temporada'
       } : {
         id: `sb-${key}`,
         userId: null,
@@ -1088,17 +1094,83 @@
   updateAll();
   setInterval(renderCountdown, 1000);
 
+  const ensureSeason = (seasonInfo) => {
+    if (!seasonInfo || seasonInfo.id == null) return null;
+    const id = `sb-${seasonInfo.id}`;
+    let season = seasons.find((s) => s.id === id);
+    if (!season) {
+      season = {
+        id,
+        name: seasonInfo.name || `Season ${seasonInfo.id}`,
+        shortName: `S${seasonInfo.id}`,
+        status: 'En curso',
+        sourceUrl: 'https://shieldbattery.net/ladder/1v1',
+        apiUrl: 'https://shieldbattery.net/api/1/ladder/1v1',
+        snapshot: { lastUpdated: Date.now(), season: { ...seasonInfo }, users: [], players: [] }
+      };
+      seasons.unshift(season);
+    }
+    season.snapshot = season.snapshot || { users: [], players: [] };
+    season.snapshot.season = { ...(season.snapshot.season || {}), ...seasonInfo };
+    if (seasonInfo.name) season.name = season.name.includes('(Actual)') ? `${seasonInfo.name} (Actual)` : seasonInfo.name;
+    return season;
+  };
+
+  const syncSeasonStatuses = (currentSeasonId) => {
+    const now = Date.now();
+    seasons.forEach((s) => {
+      const endDate = s.snapshot?.season?.endDate;
+      const isCurrent = currentSeasonId && s.id === currentSeasonId;
+      const ended = !isCurrent && Number.isFinite(endDate) && endDate <= now;
+      s.status = ended ? 'Finalizada' : (isCurrent ? 'En curso' : (s.status || 'Finalizada'));
+      s.name = s.name.replace(' (Actual)', '');
+      if (isCurrent) s.name = `${s.snapshot?.season?.name || s.name} (Actual)`;
+    });
+  };
+
   /** Aplica un payload completo (#Spain + puntos de ladder) sin dejar jugadores fuera del canal. */
   const applyChatPayload = async (data, { merge = false } = {}) => {
     if (!data || !Array.isArray(data.users) || !data.users.length) return false;
     await applyChatMembers(data, { merge });
-    if (Array.isArray(data.players) && data.players.length) {
-      seasons.forEach((s) => {
-        const snap = getSnapshot(s.id);
-        const byUser = new Map((snap.players || []).map((p) => [String(p.userId), p]));
-        data.players.forEach((p) => { if (p && p.userId != null) byUser.set(String(p.userId), p); });
-        saveJson(storageKey('snapshot', s.id), { ...snap, players: [...byUser.values()] });
+
+    const inferredSeason = data.season || (() => {
+      const sid = (data.players || []).find((p) => p && p.seasonId != null)?.seasonId;
+      return sid != null ? { id: sid } : null;
+    })();
+    const payloadSeason = ensureSeason(inferredSeason);
+    const currentSeasonId = payloadSeason?.id || seasons.find((s) => s.status === 'En curso')?.id || null;
+    syncSeasonStatuses(currentSeasonId);
+
+    if (Array.isArray(data.players)) {
+      const bySeason = new Map();
+      data.players.forEach((p) => {
+        if (!p || p.userId == null) return;
+        const sid = p.seasonId != null ? `sb-${p.seasonId}` : (payloadSeason?.id || null);
+        if (!sid) return;
+        if (!bySeason.has(sid)) bySeason.set(sid, []);
+        bySeason.get(sid).push(p);
       });
+      if (!bySeason.size && payloadSeason) bySeason.set(payloadSeason.id, data.players.filter((p) => p && p.userId != null));
+
+      bySeason.forEach((players, seasonId) => {
+        const season = seasons.find((s) => s.id === seasonId);
+        if (!season) return;
+        const isFinalized = season.status === 'Finalizada' && seasonId !== currentSeasonId;
+        if (isFinalized && getSnapshot(seasonId).players?.length) return; // congelado
+        const snap = getSnapshot(seasonId);
+        const byUser = new Map((snap.players || []).map((p) => [String(p.userId), p]));
+        players.forEach((p) => byUser.set(String(p.userId), p));
+        const next = { ...snap, players: [...byUser.values()] };
+        if (data.lastUpdated) next.lastUpdated = data.lastUpdated;
+        if (payloadSeason && seasonId === payloadSeason.id && data.season) next.season = { ...(snap.season || {}), ...data.season };
+        saveJson(storageKey('snapshot', seasonId), next);
+      });
+    }
+
+    if (currentSeasonId && state.seasonId && getSeason(state.seasonId).status === 'Finalizada') {
+      // mantener la temporada seleccionada por el usuario
+    } else if (currentSeasonId && (!state.seasonId || getSeason(state.seasonId).status === 'Finalizada')) {
+      state.seasonId = currentSeasonId;
     }
     updateAll();
     return true;
