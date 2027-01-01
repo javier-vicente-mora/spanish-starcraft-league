@@ -1176,3 +1176,4 @@ code { font-family: ui-monospace, Consolas, monospace; color: var(--primary); fo
 #view-estadisticas .stats-grid .panel-head { justify-content: center; gap: 12px; margin-bottom: 18px; }
 #view-estadisticas .matchup-bars { max-width: 760px; margin: 0 auto; }
 @media (max-width: 900px) { #view-estadisticas .kpi-grid { grid-template-columns: 1fr; } }
+#view-playoffs .bracket-champion-box .recent-meta { text-align: center; line-height: 1.35; }

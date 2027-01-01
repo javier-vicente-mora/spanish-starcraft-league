@@ -592,8 +592,6 @@
         <p>Ahora mismo tu lista blanca tiene ${ladder.length} jugador(es). Añade más en «Gestionar jugadores» para generar el cuadro de Playoffs a partir del ladder 1v1 de ShieldBattery.</p>
         <button type="button" class="btn btn--primary btn--sm" id="btnEmptyRoster">Gestionar jugadores</button>
       </div>`;
-      $('#championBanner').classList.add('is-pending');
-      $('#championBanner').innerHTML = `<div class="champion-info"><span class="champion-label">CAMPEÓN · ${escapeHtml(season.name.toUpperCase())}</span><span class="champion-name">Por definir</span><span class="champion-sub">Añade jugadores a tu liga para disputar el título.</span></div>`;
       return;
     }
 
@@ -608,6 +606,11 @@
       cursor += list.length;
     });
 
+    const championInfo = champ
+      ? `${avatar(champ, 'avatar--lg')}<span class="badge badge--champion">★ Campeón</span>
+            <span class="bracket-champion-name">${escapeHtml(champ.nick)}</span><span class="recent-meta">${escapeHtml(champ.palmares || '')}</span>`
+      : `<span class="badge badge--pending">Pendiente</span><span class="bracket-champion-name">Por definir</span><span class="recent-meta">CAMPEÓN · ${escapeHtml(season.name.toUpperCase())}</span>`;
+
     $('#bracket').innerHTML = rounds.map(({ key, title, matches }) => `
       <div class="bracket-round">
         <div class="bracket-round-title">${escapeHtml(title)}</div>
@@ -619,24 +622,11 @@
       <div class="bracket-round-title">Campeón SSL</div>
       <div class="bracket-round-body">
         <div class="bracket-champion-box${champ ? '' : ' is-pending'}">
-          ${champ ? `${avatar(champ, 'avatar--lg')}<span class="badge badge--champion">★ Campeón</span>
-            <span class="bracket-champion-name">${escapeHtml(champ.nick)}</span><span class="recent-meta">${escapeHtml(champ.team)}</span>`
-            : '<span class="badge badge--pending">Pendiente</span><span class="bracket-champion-name">Por definir</span>'}
+          ${championInfo}
         </div>
       </div>
     </div>`;
 
-    const banner = $('#championBanner');
-    banner.classList.toggle('is-pending', !champ);
-    banner.innerHTML = champ
-      ? `<span class="champion-trophy" aria-hidden="true">★</span>${avatar(champ, 'avatar--lg')}
-         <div class="champion-info"><span class="champion-label">CAMPEÓN · ${escapeHtml(season.name.toUpperCase())}</span>
-           <span class="champion-name">${escapeHtml(champ.nick)} ${raceIcon(champ.race)}</span>
-           <span class="champion-sub">${escapeHtml(champ.palmares)}</span></div>
-         <span class="badge badge--champion" style="margin-left:auto">TÍTULO SSL</span>`
-      : `<span class="champion-trophy" aria-hidden="true">◇</span>
-         <div class="champion-info"><span class="champion-label">CAMPEÓN · ${escapeHtml(season.name.toUpperCase())}</span>
-            <span class="champion-name">Por definir</span></div>`;
   };
 
   const openMatchModal = (matchId) => {
