@@ -393,7 +393,7 @@
       current = Array.from({ length: Math.ceil(current.length / 2) }, (_, i) => ({
         id: `${seasonId}-r${roundIdx}-m${i}`,
         round: current.length === 2 ? 'final' : nextRound,
-        bestOf: nextRound === 'final' ? 7 : 5,
+        bestOf: 5,
         p1: null, p2: null
       }));
     }

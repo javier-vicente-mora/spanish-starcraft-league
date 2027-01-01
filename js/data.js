@@ -42,15 +42,14 @@ const SSL_DATA = {
     tieBreakers: ['points', 'winrate', 'h2h', 'mapDiff'],
     storagePrefix: 'ssl_sb_v1_',
 
-    /* ---- Mapas del circuito ---- */
-    maps: ['Fighting Spirit 1.4', 'KnockOut 1.4', 'Backrooms 1.1', 'Attitude 2.1', 'Polypoid 1.75', 'Circuit Breakers 1.6'],
+    /* ---- Mapas del circuito (Playoffs Bo5) ---- */
+    maps: ['KnockOut 1.4', 'Butter 2.2', 'Neo Sylphid 3.2', 'Polypoid 1.75', 'Radeon 1.2'],
     mapImages: {
-      'Fighting Spirit 1.4': 'img/maps/fighting-spirit.jpg',
       'KnockOut 1.4': 'img/maps/knockout.jpg',
-      'Backrooms 1.1': 'img/maps/backrooms.jpg',
-      'Attitude 2.1': 'img/maps/attitude.jpg',
+      'Butter 2.2': 'img/maps/butter.jpg',
+      'Neo Sylphid 3.2': 'img/maps/neo-sylphid.jpg',
       'Polypoid 1.75': 'img/maps/polypoid.jpg',
-      'Circuit Breakers 1.6': 'img/maps/circuit-breakers.jpg'
+      'Radeon 1.2': 'img/maps/radeon.jpg'
     }
   },
 
