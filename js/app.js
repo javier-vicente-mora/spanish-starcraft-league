@@ -660,22 +660,22 @@
     const games = Math.round(ladder.reduce((a, r) => a + r.wins + r.losses, 0) / 2);
     const playoffMaps = bracket.flatMap((m) => m.maps || []);
     const topPlayer = [...ladder].sort((a, b) => b.wins - a.wins)[0];
+    const snapshot = getSnapshot(season.id);
     const mapCounts = {};
-    let gameIndex = 0;
-    ladder.forEach((r) => {
-      const total = (Number(r.wins) || 0) + (Number(r.losses) || 0);
-      for (let i = 0; i < total; i++) {
-        const name = config.maps[gameIndex++ % config.maps.length];
-        mapCounts[name] = (mapCounts[name] || 0) + 1;
-      }
-    });
+    if (Array.isArray(snapshot.mapStats) && snapshot.mapStats.length) {
+      snapshot.mapStats.forEach((m) => { if (m?.name) mapCounts[m.name] = Number(m.count) || 0; });
+    } else if (Array.isArray(snapshot.recentMaps) && snapshot.recentMaps.length) {
+      snapshot.recentMaps.forEach((m) => { if (m?.mapName) mapCounts[m.mapName] = (mapCounts[m.mapName] || 0) + 1; });
+    } else {
+      playoffMaps.forEach((m) => { if (m?.map) mapCounts[m.map] = (mapCounts[m.map] || 0) + 1; });
+    }
     const topMap = Object.entries(mapCounts).sort((a, b) => b[1] - a[1])[0];
 
     $('#statsKpis').innerHTML = `
       <div class="kpi-card"><div class="kpi-label">Total de Partidos Jugados</div><div class="kpi-value">${games + playoffMaps.length}</div><div class="kpi-detail">${games} Ladder 1v1 + ${playoffMaps.length} mapas de Playoffs</div></div>
       <div class="kpi-card"><div class="kpi-label">Winrate de tu Liga</div><div class="kpi-value">${ladder.length ? (ladder.reduce((a, r) => a + r.winrate, 0) / ladder.length).toFixed(1) : '0.0'}%</div><div class="kpi-detail">Media de ${ladder.length} jugador(es)</div></div>
       <div class="kpi-card"><div class="kpi-label">Jugador con Más Victorias</div><div class="kpi-value">${escapeHtml(topPlayer?.player.nick || '—')}</div><div class="kpi-detail">${topPlayer ? `${topPlayer.wins} victorias · SB #${topPlayer.player.sbRank ?? '—'}` : 'Sin datos'}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Mapa Más Jugado</div><div class="kpi-value">${escapeHtml(topMap?.[0] || '—')}</div><div class="kpi-detail">${topMap ? `${topMap[1]} partidos de Ladder` : 'Sin partidos de Ladder registrados'}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Mapa Más Jugado</div><div class="kpi-value">${escapeHtml(topMap?.[0] || '—')}</div><div class="kpi-detail">${topMap ? `${topMap[1]} partidas de ladder (temporada actual)` : 'Sin datos de mapas del ladder todavía'}</div></div>
     `;
 
     /* Winrate real por raza jugada a partir de los campos de ShieldBattery */
@@ -700,7 +700,7 @@
           <div class="bar-track"><div class="bar-fill ${i % 2 ? 'bar-fill--violet' : ''}" style="width:${((n / max) * 100).toFixed(1)}%"></div></div>
         </div>`;
       }).join('')
-      : '<p class="modal-note">Aún no hay partidos de Ladder registrados.</p>';
+      : '<p class="modal-note">Sin datos de mapas del ladder todavía (se cargan desde el historial de partidas).</p>';
   };
 
   /* ------------------- RENDER: JUGADORES ------------------- */
@@ -1165,6 +1165,18 @@
         if (payloadSeason && seasonId === payloadSeason.id && data.season) next.season = { ...(snap.season || {}), ...data.season };
         saveJson(storageKey('snapshot', seasonId), next);
       });
+    }
+
+    if (Array.isArray(data.mapStats) || Array.isArray(data.recentMaps)) {
+      const seasonId = payloadSeason?.id || currentSeasonId;
+      if (seasonId) {
+        const snap = getSnapshot(seasonId);
+        saveJson(storageKey('snapshot', seasonId), {
+          ...snap,
+          mapStats: Array.isArray(data.mapStats) ? data.mapStats : (snap.mapStats || []),
+          recentMaps: Array.isArray(data.recentMaps) ? data.recentMaps : (snap.recentMaps || [])
+        });
+      }
     }
 
     if (currentSeasonId && state.seasonId && getSeason(state.seasonId).status === 'Finalizada') {
