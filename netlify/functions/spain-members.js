@@ -1,14 +1,7 @@
 const CHAT_URL = 'https://shieldbattery.net/api/1/chat/75/users3';
 const LADDER_URL = 'https://shieldbattery.net/api/1/ladder/1v1';
-const MAPS_URL = 'https://shieldbattery.net/api/1/maps';
 const CACHE_MS = 60 * 1000;
 let cache = null;
-
-const fetchJson = async (url, headers = {}) => {
-  const res = await fetch(url, { headers: { Accept: 'application/json', ...headers } });
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
-  return res.json();
-};
 
 exports.handler = async () => {
   const auth = process.env.SB_AUTH_HEADER;
@@ -76,56 +69,13 @@ exports.handler = async () => {
       }
     } catch (_) {}
 
-    let recentMaps = [];
-    let mapStats = [];
-    try {
-      const mapsData = await fetchJson(MAPS_URL);
-      const allMaps = Array.isArray(mapsData.maps) ? mapsData.maps : [];
-      const mapNameById = new Map(allMaps.map((m) => [String(m.id), String(m.name || '')]));
-      const currentSeasonId = season?.id != null ? String(season.id) : null;
-      const seasonStart = season?.startDate ? Number(season.startDate) : null;
-
-      const histories = await Promise.all(users.filter((u) => u.id).map(async (u) => {
-        try {
-          const h = await fetchJson(`https://shieldbattery.net/api/1/users/${encodeURIComponent(u.id)}/match-history`);
-          const games = Array.isArray(h.games) ? h.games : [];
-          return games
-            .filter((g) => g && g.config?.gameSource === 'MATCHMAKING' && g.config?.gameSourceExtra?.type === '1v1' && !g.resultsExempt)
-            .map((g) => {
-              const mapName = mapNameById.get(String(g.mapId)) || null;
-              const me = Array.isArray(g.results) ? g.results.find((r) => Array.isArray(r) && String(r[0]) === String(u.id)) : null;
-              const result = me?.[1]?.result || null;
-              return {
-                userId: String(u.id),
-                userName: String(u.name || ''),
-                mapId: g.mapId ? String(g.mapId) : null,
-                mapName,
-                startTime: g.startTime || null,
-                result
-              };
-            })
-            .filter((g) => g.mapName && (!seasonStart || !g.startTime || Number(g.startTime) >= seasonStart));
-        } catch (_) { return []; }
-      }));
-
-      recentMaps = histories.flat();
-      const counts = new Map();
-      recentMaps.forEach((g) => { counts.set(g.mapName, (counts.get(g.mapName) || 0) + 1); });
-      mapStats = [...counts.entries()]
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .map(([name, count]) => ({ name, count }));
-      void currentSeasonId;
-    } catch (_) {}
-
     const data = {
       updatedAt: Date.now(),
       onlineOnly: false,
       users,
       players,
       season,
-      lastUpdated,
-      recentMaps,
-      mapStats
+      lastUpdated
     };
     cache = { at: Date.now(), data };
     return {

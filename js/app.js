@@ -658,24 +658,12 @@
     const ladder = buildLadder(season);
     const bracket = buildBracket(ladder, season.id);
     const games = Math.round(ladder.reduce((a, r) => a + r.wins + r.losses, 0) / 2);
-    const playoffMaps = bracket.flatMap((m) => m.maps || []);
     const topPlayer = [...ladder].sort((a, b) => b.wins - a.wins)[0];
-    const snapshot = getSnapshot(season.id);
-    const mapCounts = {};
-    if (Array.isArray(snapshot.mapStats) && snapshot.mapStats.length) {
-      snapshot.mapStats.forEach((m) => { if (m?.name) mapCounts[m.name] = Number(m.count) || 0; });
-    } else if (Array.isArray(snapshot.recentMaps) && snapshot.recentMaps.length) {
-      snapshot.recentMaps.forEach((m) => { if (m?.mapName) mapCounts[m.mapName] = (mapCounts[m.mapName] || 0) + 1; });
-    } else {
-      playoffMaps.forEach((m) => { if (m?.map) mapCounts[m.map] = (mapCounts[m.map] || 0) + 1; });
-    }
-    const topMap = Object.entries(mapCounts).sort((a, b) => b[1] - a[1])[0];
 
     $('#statsKpis').innerHTML = `
-      <div class="kpi-card"><div class="kpi-label">Total de Partidos Jugados</div><div class="kpi-value">${games + playoffMaps.length}</div><div class="kpi-detail">${games} Ladder 1v1 + ${playoffMaps.length} mapas de Playoffs</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total de Partidos Jugados</div><div class="kpi-value">${games}</div><div class="kpi-detail">${games} partidas de Ladder 1v1</div></div>
       <div class="kpi-card"><div class="kpi-label">Winrate de tu Liga</div><div class="kpi-value">${ladder.length ? (ladder.reduce((a, r) => a + r.winrate, 0) / ladder.length).toFixed(1) : '0.0'}%</div><div class="kpi-detail">Media de ${ladder.length} jugador(es)</div></div>
       <div class="kpi-card"><div class="kpi-label">Jugador con Más Victorias</div><div class="kpi-value">${escapeHtml(topPlayer?.player.nick || '—')}</div><div class="kpi-detail">${topPlayer ? `${topPlayer.wins} victorias · SB #${topPlayer.player.sbRank ?? '—'}` : 'Sin datos'}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Mapa Más Jugado</div><div class="kpi-value">${escapeHtml(topMap?.[0] || '—')}</div><div class="kpi-detail">${topMap ? `${topMap[1]} partidas de ladder (temporada actual)` : 'Sin datos de mapas del ladder todavía'}</div></div>
     `;
 
     /* Winrate real por raza jugada a partir de los campos de ShieldBattery */
@@ -691,16 +679,7 @@
         <div class="recent-meta">${s.wins} victorias / ${s.losses} derrotas como ${races[s.key].label}</div>
       </div>`).join('');
 
-    const mapList = Object.entries(mapCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    $('#mapBars').innerHTML = mapList.length
-      ? mapList.map(([name, n], i) => {
-        const max = mapList[0][1];
-        return `<div class="bar-row">
-          <div class="bar-row-head"><button type="button" class="map-link" data-map="${escapeHtml(name)}">${i + 1}. ${escapeHtml(name)}</button><span class="bar-row-value">${n}</span></div>
-          <div class="bar-track"><div class="bar-fill ${i % 2 ? 'bar-fill--violet' : ''}" style="width:${((n / max) * 100).toFixed(1)}%"></div></div>
-        </div>`;
-      }).join('')
-      : '<p class="modal-note">Sin datos de mapas del ladder todavía (se cargan desde el historial de partidas).</p>';
+
   };
 
   /* ------------------- RENDER: JUGADORES ------------------- */
@@ -1031,15 +1010,7 @@
     document.addEventListener('click', async (e) => {
       const matchBtn = e.target.closest('[data-match]');
       if (matchBtn) { openMatchModal(matchBtn.dataset.match); return; }
-      const mapBtn = e.target.closest('[data-map]');
-      if (mapBtn) {
-        const name = mapBtn.dataset.map;
-        const src = config.mapImages?.[name];
-        openModal(name, src
-          ? `<img src="${escapeHtml(src)}" alt="Mapa ${escapeHtml(name)}" class="map-preview" onerror="this.style.display='none'">`
-          : '<p class="modal-note">Imagen no disponible para este mapa.</p>');
-        return;
-      }
+
       if (e.target.closest('#btnEmptyRoster')) { openRosterModal(); return; }
       const id = e.target.id;
       if (id === 'btnApplyImport') applyImport();
@@ -1167,17 +1138,7 @@
       });
     }
 
-    if (Array.isArray(data.mapStats) || Array.isArray(data.recentMaps)) {
-      const seasonId = payloadSeason?.id || currentSeasonId;
-      if (seasonId) {
-        const snap = getSnapshot(seasonId);
-        saveJson(storageKey('snapshot', seasonId), {
-          ...snap,
-          mapStats: Array.isArray(data.mapStats) ? data.mapStats : (snap.mapStats || []),
-          recentMaps: Array.isArray(data.recentMaps) ? data.recentMaps : (snap.recentMaps || [])
-        });
-      }
-    }
+
 
     if (currentSeasonId && state.seasonId && getSeason(state.seasonId).status === 'Finalizada') {
       // mantener la temporada seleccionada por el usuario
