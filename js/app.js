@@ -463,8 +463,7 @@
     $('#heroSeasonTag').textContent = year ? `${season.shortName} · ${year}` : season.shortName;
     $('#heroKpis').innerHTML = `
       <div class="hero-kpi"><strong>${ladder.length}</strong><span>Jugadores</span></div>
-      <div class="hero-kpi"><strong>${games}</strong><span>Partidos 1v1 (SB)</span></div>
-      <div class="hero-kpi"><strong>${bracket.filter((m) => m.score).length}</strong><span>Playoffs Jugados</span></div>
+      <div class="hero-kpi"><strong>${games}</strong><span>${games === 1 ? 'Partida' : 'Partidas'} 1v1 (SB)</span></div>
     `;
   };
 
@@ -673,11 +672,14 @@
     const ladder = buildLadder(season);
     const bracket = buildBracket(ladder, season.id);
     const games = ladder.reduce((a, r) => a + r.wins + r.losses, 0);
+    const totalWins = ladder.reduce((a, r) => a + r.wins, 0);
+    const leagueWinrate = calculateWinrate(totalWins, games - totalWins);
+    const activePlayers = ladder.filter((r) => r.wins + r.losses > 0).length;
     const topPlayer = [...ladder].sort((a, b) => b.wins - a.wins)[0];
 
     $('#statsKpis').innerHTML = `
       <div class="kpi-card"><div class="kpi-label">Total de Partidos Jugados</div><div class="kpi-value">${games}</div><div class="kpi-detail">${games} ${games === 1 ? 'partida' : 'partidas'} de Ladder 1v1</div></div>
-      <div class="kpi-card"><div class="kpi-label">Winrate de tu Liga</div><div class="kpi-value">${ladder.length ? (ladder.reduce((a, r) => a + r.winrate, 0) / ladder.length).toFixed(1) : '0.0'}%</div><div class="kpi-detail">Media de ${ladder.length} jugador(es)</div></div>
+      <div class="kpi-card"><div class="kpi-label">Winrate de tu Liga</div><div class="kpi-value">${games ? leagueWinrate.toFixed(1) : '0.0'}%</div><div class="kpi-detail">${totalWins} victorias / ${games - totalWins} derrotas · ${activePlayers} jugador(es) activo(s)</div></div>
       <div class="kpi-card"><div class="kpi-label">Jugador con Más Victorias</div><div class="kpi-value">${escapeHtml(topPlayer?.player.nick || '—')}</div><div class="kpi-detail">${topPlayer ? `${topPlayer.wins} victorias · SB #${topPlayer.player.sbRank ?? '—'}` : 'Sin datos'}</div></div>
     `;
 
