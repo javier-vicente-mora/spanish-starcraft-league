@@ -79,7 +79,7 @@ const SSL_DATA = {
           id: 12,
           name: '2027 - Season 1',
           startDate: 1798761600000,
-          endDate: null,
+          endDate: 1809129599000,
           divisionTableVersion: 2
         },
         users: [
