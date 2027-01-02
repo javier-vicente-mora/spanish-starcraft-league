@@ -456,7 +456,7 @@
     const season = getSeason();
     const ladder = buildLadder(season);
     const bracket = buildBracket(ladder, season.id);
-    const games = Math.round(ladder.reduce((a, r) => a + r.wins + r.losses, 0) / 2);
+    const games = ladder.reduce((a, r) => a + r.wins + r.losses, 0);
     const year = String(season.name || '').match(/\b(20\d{2})\b/)?.[1]
       || String(getSnapshot(season.id).season?.name || '').match(/\b(20\d{2})\b/)?.[1]
       || '';
@@ -672,11 +672,11 @@
     const season = getSeason();
     const ladder = buildLadder(season);
     const bracket = buildBracket(ladder, season.id);
-    const games = Math.round(ladder.reduce((a, r) => a + r.wins + r.losses, 0) / 2);
+    const games = ladder.reduce((a, r) => a + r.wins + r.losses, 0);
     const topPlayer = [...ladder].sort((a, b) => b.wins - a.wins)[0];
 
     $('#statsKpis').innerHTML = `
-      <div class="kpi-card"><div class="kpi-label">Total de Partidos Jugados</div><div class="kpi-value">${games}</div><div class="kpi-detail">${games} partidas de Ladder 1v1</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total de Partidos Jugados</div><div class="kpi-value">${games}</div><div class="kpi-detail">${games} ${games === 1 ? 'partida' : 'partidas'} de Ladder 1v1</div></div>
       <div class="kpi-card"><div class="kpi-label">Winrate de tu Liga</div><div class="kpi-value">${ladder.length ? (ladder.reduce((a, r) => a + r.winrate, 0) / ladder.length).toFixed(1) : '0.0'}%</div><div class="kpi-detail">Media de ${ladder.length} jugador(es)</div></div>
       <div class="kpi-card"><div class="kpi-label">Jugador con Más Victorias</div><div class="kpi-value">${escapeHtml(topPlayer?.player.nick || '—')}</div><div class="kpi-detail">${topPlayer ? `${topPlayer.wins} victorias · SB #${topPlayer.player.sbRank ?? '—'}` : 'Sin datos'}</div></div>
     `;
